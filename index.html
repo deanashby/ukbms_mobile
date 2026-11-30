@@ -58,7 +58,7 @@ ol{padding-left:22px}
 <body>
 <main>
 <h1>Transect notebook</h1>
-<p class="mut">Count butterflies by section on a walk, then learn the tricky pairs. Data stays on this device.</p>
+<p class="mut">Pick your transect, count butterflies by section, then learn the tricky pairs. Data stays on this device.</p>
 <div class="tabs" role="tablist">
 <button id="t-rec" class="on" role="tab">Record</button>
 <button id="t-crs" role="tab">Courses</button>
@@ -69,8 +69,17 @@ ol{padding-left:22px}
 </div>
 
 <section id="rec">
+<div id='pick'>
+<h2>Choose your transect</h2>
+<input id='sq' placeholder='Search by site name or ID' aria-label='Search sites' autocomplete='off'>
+<div class='grid' style='margin-top:8px'><button id='nb'>Sites near me</button><button id='pc' hidden>Cancel</button></div>
+<p class='mut' id='pm'>Loading transects…</p>
+<div id='pl'></div>
+</div>
+<div id='recform' hidden>
+<div class='sp' style='display:block;border-bottom:0'><b id='cs'></b><p class='mut' id='ci'></p><button id='chg'>Change transect</button></div>
 <div class="grid">
-<div><label for="site">Site name</label><input id="site" autocomplete="off"></div>
+<div><label for="site">Site</label><input id="site" readonly></div>
 <div><label for="date">Date</label><input id="date" type="date"></div>
 <div><label for="start">Start time</label><input id="start" type="time"></div>
 <div><label for="end">End time</label><input id="end" type="time"></div>
@@ -81,8 +90,12 @@ ol{padding-left:22px}
 <div class="pills" id="secs"></div>
 <div class="grid">
 <div><label for="sun">Sun in this section (%)</label><input id="sun" type="number" inputmode="numeric" min="0" max="100"></div>
-<div style="align-self:end"><button id="rmsec" style="width:100%">Remove last section</button></div>
+<div style="align-self:end"><p class="mut" id="slen" style="margin:0"></p></div>
 </div>
+<h2>Where you are</h2>
+<div id='map'></div>
+<p class='mut' id='mst'></p>
+<button id='gps' style='width:100%'>Show my position</button>
 <h2>Counts for this section</h2>
 <p class="mut">Species, total across sections, then this section’s count.</p>
 <div id="rows"></div>
@@ -93,6 +106,7 @@ ol{padding-left:22px}
 <div class="grid"><button class="go" id="mk">Make export text</button><button id="clr">Start a new walk</button></div>
 <textarea id="out" aria-label="Export text" readonly hidden></textarea>
 <button id="cp" hidden style="margin-top:8px;width:100%">Copy to clipboard</button>
+</div>
 </section>
 
 <section id="learn" hidden>
@@ -121,6 +135,7 @@ ol{padding-left:22px}
 <h2>Flight notes</h2><div id='fln'></div></section>
 </main>
 <script>
+var ALL=[],TX=null;
 var SP=["Large Skipper","Small Skipper","Essex Skipper","Dingy Skipper","Brimstone","Large White","Small White","Green-veined White","Orange-tip","Green Hairstreak","Small Copper","Common Blue","Holly Blue","Brown Argus","Red Admiral","Painted Lady","Small Tortoiseshell","Peacock","Comma","Speckled Wood","Wall","Marbled White","Gatekeeper","Meadow Brown","Ringlet","Small Heath"];
 var Q=[
 {q:"Small Skipper or Essex Skipper? Look at the underside of the antenna tips.",o:["Orange-brown tips: Small Skipper","Black tips, as if dipped in ink: Essex Skipper","Both have black tips","Neither has marked tips"],a:1,w:"Essex Skippers have black antenna tips underneath. Small Skippers have orange-brown tips."},
@@ -136,36 +151,26 @@ var Q=[
 ];
 var KEY="transect-notebook-v1",cur=0,S=load();
 function $(s){return document.querySelector(s)}
-function fresh(){return{site:"",date:new Date().toISOString().slice(0,10),start:"",end:"",temp:"",wind:"",sections:[{sun:""}],counts:{}}}
-function load(){try{var v=localStorage.getItem(KEY);if(v)return JSON.parse(v)}catch(e){}return fresh()}
+function fresh(){return{site:TX?TX.name:"",site_id:TX?TX.id:0,date:new Date().toISOString().slice(0,10),start:"",end:"",temp:"",wind:"",sections:TX?TX.sections.map(function(s){return{sun:"",id:s.id,code:s.code}}):[],counts:{}}}
+function load(){var w;try{var v=localStorage.getItem(KEY);if(v)w=JSON.parse(v)}catch(e){}if(!w||!Array.isArray(w.sections))return fresh();return w}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 ["site","date","start","end","temp","wind"].forEach(function(k){
  var el=$("#"+k);if(k=="wind"){el.innerHTML="<option value=''>Not set</option>"+[0,1,2,3,4,5,6,7].map(function(n){return"<option>"+n+"</option>"}).join("")}
  el.value=S[k];el.addEventListener("input",function(){S[k]=el.value;save()})});
-function secs(){
- $("#secs").innerHTML=S.sections.map(function(x,i){return'<button data-i="'+i+'"'+(i==cur?' class="on"':'')+'>S'+(i+1)+'</button>'}).join("")+'<button id="add" aria-label="Add section">+ Add</button>';
- $("#sun").value=S.sections[cur].sun}
+function secs(){if(!TX)return;if(cur>=TX.sections.length)cur=0;$('#secs').innerHTML=TX.sections.map(function(s,i){return `<button data-i='${i}'${i==cur?" class='on'":''}>${s.code}</button>`}).join('');
+$('#sun').value=S.sections[cur].sun;$('#slen').textContent=TX.sections[cur].len?TX.sections[cur].len+' m long':'Length not recorded';upd()}
 function rows(){
  $("#rows").innerHTML=SP.map(function(n,i){var c=S.counts[n]||{},t=0;for(var k in c)t+=c[k];
  return'<div class="row" data-n="'+i+'"><span>'+n+'</span><span class="tot">'+t+'</span><button data-d="-1" aria-label="Remove one '+n+'">−</button><b>'+(c[cur]||0)+'</b><button data-d="1" aria-label="Add one '+n+'">+</button></div>'}).join("")}
 $("#secs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
  if(b.id=="add"){if(S.sections.length<20){S.sections.push({sun:""});cur=S.sections.length-1}}else cur=+b.dataset.i;
  save();secs();rows()});
-$("#rmsec").addEventListener("click",function(){if(S.sections.length<2)return;var last=S.sections.length-1;
- if(!confirm("Remove section "+(last+1)+" and its counts?"))return;S.sections.pop();
- for(var n in S.counts)delete S.counts[n][last];if(cur>last-1)cur=last-1;save();secs();rows()});
 $("#sun").addEventListener("input",function(){S.sections[cur].sun=this.value;save()});
 $("#rows").addEventListener("click",function(e){var b=e.target.closest("button[data-d]");if(!b)return;
  var r=b.parentNode,n=SP[+r.dataset.n],c=S.counts[n]||(S.counts[n]={});
  c[cur]=Math.max(0,(c[cur]||0)+ +b.dataset.d);var t=0;for(var k in c)t+=c[k];
  r.querySelector("b").textContent=c[cur];r.querySelector(".tot").textContent=t;save()});
-$("#mk").addEventListener("click",function(){
- var L=["site,"+q(S.site),"date,"+S.date,"start,"+S.start,"end,"+S.end,"temp_c,"+S.temp,"wind_beaufort,"+S.wind,"",
- "section,sun_percent"];
- S.sections.forEach(function(x,i){L.push((i+1)+","+x.sun)});
- L.push("","species,section,count");
- SP.forEach(function(n){var c=S.counts[n]||{};for(var k in c)if(c[k]>0)L.push(q(n)+","+(+k+1)+","+c[k])});
- var o=$("#out");o.value=L.join("\n");o.hidden=false;$("#cp").hidden=false});
+$("#mk").addEventListener("click",function(){var o=$("#out");o.value=wcsv(S);o.hidden=false;$("#cp").hidden=false});
 function q(s){s=String(s||"");return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 $("#cp").addEventListener("click",function(){var o=$("#out");o.select();
  try{navigator.clipboard.writeText(o.value);this.textContent="Copied"}catch(e){this.textContent="Select the text above and copy it"}});
@@ -260,9 +265,9 @@ var WK='transect-walks',H=[];try{H=JSON.parse(localStorage.getItem(WK))||[]}catc
 function hs(){try{localStorage.setItem(WK,JSON.stringify(H))}catch(e){alert('Could not save. Storage may be full or blocked. Export your walks now.')}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function tot(w){var n=0,sp=0;for(var k in w.counts){var t=0;for(var j in w.counts[k])t+=+w.counts[k][j]||0;if(t){sp++;n+=t}}return[n,sp]}
-function wcsv(w){var L=['site,'+q(w.site),'date,'+q(w.date),'start,'+q(w.start),'end,'+q(w.end),'temp_c,'+q(w.temp),'wind_beaufort,'+q(w.wind),'','section,sun_percent'];
-w.sections.forEach(function(x,i){L.push((i+1)+','+q(x&&x.sun))});L.push('','species,section,count');
-SP.forEach(function(n){var c=w.counts[n]||{};for(var k in c)if(c[k]>0)L.push(q(n)+','+(+k+1)+','+c[k])});return L.join('\n')}
+function wcsv(w){var L=['site,'+q(w.site),'site_id,'+q(w.site_id),'date,'+q(w.date),'start,'+q(w.start),'end,'+q(w.end),'temp_c,'+q(w.temp),'wind_beaufort,'+q(w.wind),'','section_id,section,sun_percent'];
+w.sections.forEach(function(x,i){L.push(q(x.id)+','+q(x.code||'S'+(i+1))+','+q(x.sun))});L.push('','species,section_id,section,count');
+SP.forEach(function(n){var c=w.counts[n]||{};for(var k in c)if(c[k]>0){var t=w.sections[+k]||{};L.push(q(n)+','+q(t.id)+','+q(t.code||'S'+(+k+1))+','+c[k])}});return L.join('\n')}
 function fname(w){return 'walk-'+String(w.site||'site').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-'+String(w.date||'').replace(/[^0-9-]/g,'')+'.csv'}
 function dl(name,text,type){var f=new File([text],name,{type:type});
 function down(){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -283,6 +288,57 @@ a.forEach(function(w){if(w&&Array.isArray(w.sections)&&w.counts&&typeof w.counts
 hv();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+
+
+var COL=['#2456b8','#c8641a','#1d7a46','#a63a8f','#8a6d00','#0d8a9a'],M=111320,pos=null,wid=null,pk=false,HERE=null,BB=null,K=1;
+function setBB(){var a=[],o=[];TX.sections.forEach(function(s){(s.line||[]).forEach(function(p){a.push(p[0]);o.push(p[1])})});BB=a.length?{la0:Math.min.apply(0,a),la1:Math.max.apply(0,a),lo0:Math.min.apply(0,o),lo1:Math.max.apply(0,o)}:null;if(BB)K=Math.cos((BB.la0+BB.la1)/2*Math.PI/180)}
+function xy(p){return[(p[1]-BB.lo0)*K*M,(BB.la1-p[0])*M]}
+function dseg(a,b,p){var dx=b[0]-a[0],dy=b[1]-a[1],t=(dx||dy)?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy):0;t=Math.max(0,Math.min(1,t));var x=a[0]+t*dx-p[0],y=a[1]+t*dy-p[1];return Math.sqrt(x*x+y*y)}
+function near(){if(!pos||!BB)return null;var best=null;TX.sections.forEach(function(s,i){var P=(s.line||[]).map(xy);for(var j=1;j<P.length;j++){var d=dseg(P[j-1],P[j],pos);if(!best||d<best.d)best={i:i,d:d}}});return best}
+function dm(d){return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'}
+function hav(a,b){var r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);return 12742000*Math.asin(Math.sqrt(x))}
+function mapv(){var p=pos,x0=0,y0=0,x1=(BB.lo1-BB.lo0)*K*M,y1=(BB.la1-BB.la0)*M;
+if(p&&p[0]>-1000&&p[0]<x1+1000&&p[1]>-1000&&p[1]<y1+1000){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}
+var pad=Math.max(x1-x0,y1-y0)*.08+20;x0-=pad;y0-=pad;x1+=pad;y1+=pad;var w=x1-x0,h=y1-y0,u=Math.max(w,h)/400,bar=w>6000?1000:w>2500?500:w>1000?200:100;
+var g=TX.sections.map(function(s,i){var pts=(s.line||[]).map(xy);if(pts.length<2)return '';var d=pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' '),m=pts[Math.floor(pts.length/2)];
+return `<polyline points='${d}' fill='none' stroke='${COL[i%6]}' stroke-width='${(i==cur?7:3.5)*u}' stroke-linecap='round' stroke-linejoin='round' opacity='${i==cur?1:.75}'/><text x='${m[0]}' y='${m[1]-8*u}' font-size='${14*u}' font-weight='700' text-anchor='middle' fill='${COL[i%6]}' stroke='#fff' stroke-width='${3*u}' paint-order='stroke'>${s.code}</text>`}).join('');
+g+=`<line x1='${x0+pad/2}' y1='${y1-pad/2}' x2='${x0+pad/2+bar}' y2='${y1-pad/2}' stroke='currentColor' stroke-width='${2*u}'/><text x='${x0+pad/2}' y='${y1-pad/2-4*u}' font-size='${11*u}' fill='currentColor'>${bar>=1000?'1 km':bar+' m'}</text>`;
+if(p)g+=`<circle cx='${p[0]}' cy='${p[1]}' r='${Math.max(p[2]||0,3*u)}' fill='#2456b8' opacity='.15'/><circle cx='${p[0]}' cy='${p[1]}' r='${6*u}' fill='#2456b8' stroke='#fff' stroke-width='${2*u}'/>`;
+$('#map').innerHTML=`<svg viewBox='${x0} ${y0} ${w} ${h}' role='img' aria-label='Map of the transect sections, north at the top' style='width:100%;height:auto;max-height:60vh;color:var(--fg);background:var(--surf);border:1px solid var(--line);border-radius:10px'>${g}</svg>`}
+function upd(){if(!TX)return;var ok=!!BB,el=$('#mst');$('#gps').hidden=!ok;$('#map').hidden=!ok;
+if(!ok){el.textContent='No route lines are available for this transect, so there is no map. Counting still works.';return}
+mapv();if(wid==null){el.textContent='Tap \u201cShow my position\u201d to see where you are on the transect. North is at the top.';return}
+if(!pos){el.textContent='Looking for your position\u2026';return}
+var n=near();if(!n){el.textContent='Accuracy about '+dm(pos[2])+'.';return}var t=TX.sections[n.i];
+el.innerHTML='Accuracy about '+dm(pos[2])+'. Closest section: '+t.code+', '+dm(n.d)+' away.'+(n.i!=cur&&n.d<50?` <button data-i='${n.i}'>Switch to ${t.code}</button>`:'')}
+function gpsOn(){if(!navigator.geolocation){$('#mst').textContent='This browser cannot provide a location.';return}
+$('#gps').textContent='Hide my position';
+wid=navigator.geolocation.watchPosition(function(r){pos=xy([r.coords.latitude,r.coords.longitude]);pos[2]=r.coords.accuracy;upd()},function(e){$('#mst').textContent=e.code==1?'Location permission was refused. Allow it in your browser settings and try again.':'No position yet. Try moving to open sky.'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});upd()}
+function gpsOff(){if(wid!=null&&navigator.geolocation)navigator.geolocation.clearWatch(wid);wid=null;pos=null;$('#gps').textContent='Show my position';upd()}
+$('#gps').onclick=function(){wid==null?gpsOn():gpsOff()};
+$('#mst').onclick=function(e){var b=e.target.closest('button');if(b){cur=+b.dataset.i;save();secs();rows()}};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&wid!=null)gpsOff()});
+var _tab=tab;tab=function(w){if(w!='rec'&&wid!=null)gpsOff();_tab(w)};
+function plist(){var q=$('#sq').value.trim().toLowerCase(),r=ALL.filter(function(s){return !q||(s.name+' '+s.county+' '+s.id).toLowerCase().indexOf(q)>-1});
+if(HERE)r.forEach(function(s){s.d=s.pos?hav(HERE,s.pos):1e9});r.sort(function(a,b){return HERE?a.d-b.d:a.name.localeCompare(b.name)});var m=r.length;r=r.slice(0,40);
+$('#pl').innerHTML=r.map(function(s){return `<button class='opt' data-i='${s.id}'><b>${esc(s.name)}</b><br><span class='mut'>${esc(s.county)}${s.county?' \u00b7 ':''}${s.sections.length} section${s.sections.length==1?'':'s'}${HERE&&s.pos?' \u00b7 '+dm(s.d):''}</span></button>`}).join('')||'<p>No sites match.</p>';
+$('#pm').textContent=m>40?'Showing 40 of '+m+' sites. Type to narrow the list.':m+' site'+(m==1?'':'s')}
+function setFields(){['site','date','start','end','temp','wind'].forEach(function(k){$('#'+k).value=S[k]})}
+function pickSite(id){var t=ALL.filter(function(s){return s.id==id})[0];if(!t)return false;
+if(TX&&t.id!=TX.id&&tot(S)[0]>0&&!confirm('Changing transect clears the counts you have entered. Save the walk first if you want to keep them. Change anyway?'))return false;
+if(wid!=null)gpsOff();var chg=!TX||t.id!=TX.id;TX=t;setBB();cur=0;if(chg){var d=S.date;S=fresh();S.date=d;save();setFields()}return true}
+function view(){var open=pk||!TX;$('#pick').hidden=!open;$('#recform').hidden=open;$('#pc').hidden=!TX;
+if(TX){$('#cs').textContent=TX.name;$('#ci').textContent='ID '+TX.id+(TX.county?' \u00b7 '+TX.county:'')+' \u00b7 '+TX.sections.length+' sections'+(TX.gen?' (section details not available, so generic section numbers are used)':'');$('label[for=site]').textContent='Site';secs();rows()}
+if(open)plist()}
+function init2(){var t=ALL.filter(function(s){return s.id==S.site_id||(!S.site_id&&s.name==S.site)})[0];
+if(t){TX=t;setBB();if(S.site_id!=t.id||S.sections.length!=t.sections.length){var d=S.date;S=fresh();S.date=d;save();setFields()}}view()}
+$('#sq').oninput=plist;
+$('#nb').onclick=function(){if(!navigator.geolocation){$('#pm').textContent='This browser cannot provide a location.';return}$('#pm').textContent='Finding your position\u2026';
+navigator.geolocation.getCurrentPosition(function(r){HERE=[r.coords.latitude,r.coords.longitude];plist()},function(e){$('#pm').textContent=e.code==1?'Location permission was refused. You can still search by name.':'Could not get a position. Search by name instead.'},{timeout:15000,maximumAge:60000})};
+$('#pl').onclick=function(e){var b=e.target.closest('button');if(b&&pickSite(b.dataset.i)){pk=false;view()}};
+$('#chg').onclick=function(){pk=true;view()};
+$('#pc').onclick=function(){pk=false;view()};
+fetch('transects.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){ALL=j.sites;init2()}).catch(function(){$('#pm').textContent='Could not load the transect list. Check your connection and reload.'});
 secs();rows();
 </script>
 </body>

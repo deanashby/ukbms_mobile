@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transect notebook</title>
+<meta name="theme-color" content="#2456b8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Transect">
+<style>
+:root{--bg:#eef2f6;--fg:#14233a;--mut:#56667d;--line:#cdd7e3;--surf:#fff;--acc:#2456b8;--accfg:#fff;--ok:#1d7a46;--bad:#b3392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1722;--fg:#e6edf6;--mut:#9aabc2;--line:#27374d;--surf:#17212f;--acc:#7aa2f0;--accfg:#0b1424;--ok:#5cc48a;--bad:#f08a7c}}
+:root[data-theme="dark"]{--bg:#0f1722;--fg:#e6edf6;--mut:#9aabc2;--line:#27374d;--surf:#17212f;--acc:#7aa2f0;--accfg:#0b1424;--ok:#5cc48a;--bad:#f08a7c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+h2{font-size:1.1rem;margin:20px 0 8px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+.tabs button{flex:1;padding:8px 2px;font-size:.85rem}
+button{font:inherit;color:var(--fg);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on,button.go{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:700}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.9rem;color:var(--mut)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pills button{min-width:48px;padding:8px 12px}
+.row{display:grid;grid-template-columns:1fr 36px 48px 40px 48px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row b{text-align:center;font-size:1.25rem}
+.row .tot{text-align:right;color:var(--mut);font-size:.9rem}
+.row button{padding:0;font-size:1.4rem}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.opt.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.opt.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.why{border-left:4px solid var(--acc);padding:4px 12px;margin:12px 0}
+textarea{min-height:150px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.bf{display:block;background:#f1f4ee;border-radius:8px;width:100%;height:auto;object-fit:cover}
+.sp{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sp .bf{flex:0 0 88px;width:88px}
+.sp p{margin:0}
+.og{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.og .opt{margin:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px}
+.big{max-width:220px;margin:8px 0}
+.thumbs{display:flex;gap:4px;margin-top:6px}
+.thumbs .bf{width:40px}
+ol{padding-left:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Transect notebook</h1>
+<p class="mut">Count butterflies by section on a walk, then learn the tricky pairs. Data stays on this device.</p>
+<div class="tabs" role="tablist">
+<button id="t-rec" class="on" role="tab">Record</button>
+<button id="t-crs" role="tab">Courses</button>
+<button id="t-idn" role="tab">Identify</button>
+<button id="t-fli" role="tab">Flight</button>
+<button id="t-learn" role="tab">Quiz</button>
+<button id="t-hist" role="tab">History</button>
+</div>
+
+<section id="rec">
+<div class="grid">
+<div><label for="site">Site name</label><input id="site" autocomplete="off"></div>
+<div><label for="date">Date</label><input id="date" type="date"></div>
+<div><label for="start">Start time</label><input id="start" type="time"></div>
+<div><label for="end">End time</label><input id="end" type="time"></div>
+<div><label for="temp">Temperature (°C)</label><input id="temp" type="number" inputmode="decimal"></div>
+<div><label for="wind">Wind (Beaufort)</label><select id="wind"></select></div>
+</div>
+<h2>Sections</h2>
+<div class="pills" id="secs"></div>
+<div class="grid">
+<div><label for="sun">Sun in this section (%)</label><input id="sun" type="number" inputmode="numeric" min="0" max="100"></div>
+<div style="align-self:end"><button id="rmsec" style="width:100%">Remove last section</button></div>
+</div>
+<h2>Counts for this section</h2>
+<p class="mut">Species, total across sections, then this section’s count.</p>
+<div id="rows"></div>
+<h2>Finish</h2>
+<button class='go' id='sv' style='width:100%'>Save walk to history</button>
+<h2>Export this walk</h2>
+<p class="mut">Check the weather limits and form layout on ukbms.org before you submit. Copy this into your notes, or key the counts into the UKBMS online system.</p>
+<div class="grid"><button class="go" id="mk">Make export text</button><button id="clr">Start a new walk</button></div>
+<textarea id="out" aria-label="Export text" readonly hidden></textarea>
+<button id="cp" hidden style="margin-top:8px;width:100%">Copy to clipboard</button>
+</section>
+
+<section id="learn" hidden>
+<p class="mut" id="score"></p>
+<h2 id="q"></h2>
+<div id="opts"></div>
+<div id="why" class="why" hidden></div>
+<button class="go" id="next" hidden>Next question</button>
+</section>
+<section id='hist' hidden>
+<div id='hl'></div>
+<h2>Backup</h2>
+<p class='mut'>Walks are stored only on this device. Back them up regularly, and before clearing browser data or changing phone. Restoring adds the walks in a backup file, so delete any duplicates afterwards.</p>
+<div class='grid'><button id='bk'>Back up all walks</button><button id='rsb'>Restore from backup</button></div>
+<input type='file' id='rs' accept='.json,application/json' hidden>
+<h2>Install on your phone</h2>
+<p class='mut'>Android: browser menu, then Install app. iPhone: Share, then Add to Home Screen. Install before you record, so walks are kept and the app works without signal.</p>
+</section>
+<section id='crs' hidden><div id='cl'></div><div id='cq' hidden></div></section>
+<section id='idn' hidden><p class='mut'>Answer three quick questions about what you’re seeing to get a shortlist.</p><div id='idb'></div></section>
+<section id='fli' hidden>
+<h2>Four clues in flight</h2>
+<ol><li>Size and wing beat: big and strong, small and fluttering, or fast and buzzing.</li><li>Flight path: gliding, bouncing, darting or zig-zagging, and how high above the ground.</li><li>Colour flash: some species change colour as the wings open and close. A Peacock flashes red, then looks near-black.</li><li>Behaviour and place: patrolling a hedge, holding a sunny patch or chasing a rival, plus the month and habitat.</li></ol>
+<p class='mut'>In flight you can often only get to a group, such as “white” or “brown”. Record at the level you’re sure of.</p>
+<button class='go' id='flq' style='width:100%'>Test my flight ID</button><div id='flbox'></div>
+<h2>Flight notes</h2><div id='fln'></div></section>
+</main>
+<script>
+var SP=["Large Skipper","Small Skipper","Essex Skipper","Dingy Skipper","Brimstone","Large White","Small White","Green-veined White","Orange-tip","Green Hairstreak","Small Copper","Common Blue","Holly Blue","Brown Argus","Red Admiral","Painted Lady","Small Tortoiseshell","Peacock","Comma","Speckled Wood","Wall","Marbled White","Gatekeeper","Meadow Brown","Ringlet","Small Heath"];
+var Q=[
+{q:"Small Skipper or Essex Skipper? Look at the underside of the antenna tips.",o:["Orange-brown tips: Small Skipper","Black tips, as if dipped in ink: Essex Skipper","Both have black tips","Neither has marked tips"],a:1,w:"Essex Skippers have black antenna tips underneath. Small Skippers have orange-brown tips."},
+{q:"A small orange butterfly with a broad brown border and two white dots in one forewing eyespot. Which is it?",o:["Meadow Brown","Gatekeeper","Small Heath","Wall"],a:1,w:"A double-pupilled forewing eyespot is the Gatekeeper’s giveaway. Meadow Brown has a single white pupil."},
+{q:"Which blue has a silvery pale underside with tiny black dots and no orange spots?",o:["Common Blue","Brown Argus","Holly Blue","Small Copper"],a:2,w:"Holly Blue. It often flies round hedges, ivy and holly. Common Blue has orange spots along the underside edge."},
+{q:"Which white has a large black wingtip patch that runs down the forewing edge?",o:["Small White","Large White","Green-veined White","Orange-tip female"],a:1,w:"Large White. The Small White’s tip mark is smaller and greyer."},
+{q:"A white with greenish veins smudged along the hindwing underside. Which is it?",o:["Green-veined White","Small White","Large White","Brimstone"],a:0,w:"The green-veined look on the underside is the clue, though the veins can look grey on some individuals."},
+{q:"Ragged-edged orange wings and a pale comma mark on the underside. Which is it?",o:["Small Tortoiseshell","Peacock","Comma","Painted Lady"],a:2,w:"The Comma’s wing edges look torn, and the underside carries a white comma."},
+{q:"Dark brown with cream spots, gliding through a shady woodland ride. Which is it?",o:["Ringlet","Speckled Wood","Marbled White","Wall"],a:1,w:"Speckled Wood. It likes dappled shade and often holds a sunny patch as a territory."},
+{q:"Which butterfly is a leaf-shaped, lemon-yellow male in early spring?",o:["Brimstone","Clouded Yellow","Orange-tip","Large Skipper"],a:0,w:"Brimstone. Females are paler, greenish-white, and the wing shape resembles a leaf."},
+{q:"A chequered black-and-white butterfly of grassland in high summer. Which is it?",o:["Marbled White","Large White","Orange-tip","Small Heath"],a:0,w:"Marbled White. It flies from about late June into August."},
+{q:"Chocolate-brown wings with no orange above and ringed eyespots beneath. Which is it?",o:["Meadow Brown","Ringlet","Gatekeeper","Speckled Wood"],a:1,w:"Ringlet. The underside eyespots have pale rings, and it often flies in dull weather."}
+];
+var KEY="transect-notebook-v1",cur=0,S=load();
+function $(s){return document.querySelector(s)}
+function fresh(){return{site:"",date:new Date().toISOString().slice(0,10),start:"",end:"",temp:"",wind:"",sections:[{sun:""}],counts:{}}}
+function load(){try{var v=localStorage.getItem(KEY);if(v)return JSON.parse(v)}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+["site","date","start","end","temp","wind"].forEach(function(k){
+ var el=$("#"+k);if(k=="wind"){el.innerHTML="<option value=''>Not set</option>"+[0,1,2,3,4,5,6,7].map(function(n){return"<option>"+n+"</option>"}).join("")}
+ el.value=S[k];el.addEventListener("input",function(){S[k]=el.value;save()})});
+function secs(){
+ $("#secs").innerHTML=S.sections.map(function(x,i){return'<button data-i="'+i+'"'+(i==cur?' class="on"':'')+'>S'+(i+1)+'</button>'}).join("")+'<button id="add" aria-label="Add section">+ Add</button>';
+ $("#sun").value=S.sections[cur].sun}
+function rows(){
+ $("#rows").innerHTML=SP.map(function(n,i){var c=S.counts[n]||{},t=0;for(var k in c)t+=c[k];
+ return'<div class="row" data-n="'+i+'"><span>'+n+'</span><span class="tot">'+t+'</span><button data-d="-1" aria-label="Remove one '+n+'">−</button><b>'+(c[cur]||0)+'</b><button data-d="1" aria-label="Add one '+n+'">+</button></div>'}).join("")}
+$("#secs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.id=="add"){if(S.sections.length<20){S.sections.push({sun:""});cur=S.sections.length-1}}else cur=+b.dataset.i;
+ save();secs();rows()});
+$("#rmsec").addEventListener("click",function(){if(S.sections.length<2)return;var last=S.sections.length-1;
+ if(!confirm("Remove section "+(last+1)+" and its counts?"))return;S.sections.pop();
+ for(var n in S.counts)delete S.counts[n][last];if(cur>last-1)cur=last-1;save();secs();rows()});
+$("#sun").addEventListener("input",function(){S.sections[cur].sun=this.value;save()});
+$("#rows").addEventListener("click",function(e){var b=e.target.closest("button[data-d]");if(!b)return;
+ var r=b.parentNode,n=SP[+r.dataset.n],c=S.counts[n]||(S.counts[n]={});
+ c[cur]=Math.max(0,(c[cur]||0)+ +b.dataset.d);var t=0;for(var k in c)t+=c[k];
+ r.querySelector("b").textContent=c[cur];r.querySelector(".tot").textContent=t;save()});
+$("#mk").addEventListener("click",function(){
+ var L=["site,"+q(S.site),"date,"+S.date,"start,"+S.start,"end,"+S.end,"temp_c,"+S.temp,"wind_beaufort,"+S.wind,"",
+ "section,sun_percent"];
+ S.sections.forEach(function(x,i){L.push((i+1)+","+x.sun)});
+ L.push("","species,section,count");
+ SP.forEach(function(n){var c=S.counts[n]||{};for(var k in c)if(c[k]>0)L.push(q(n)+","+(+k+1)+","+c[k])});
+ var o=$("#out");o.value=L.join("\n");o.hidden=false;$("#cp").hidden=false});
+function q(s){s=String(s||"");return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+$("#cp").addEventListener("click",function(){var o=$("#out");o.select();
+ try{navigator.clipboard.writeText(o.value);this.textContent="Copied"}catch(e){this.textContent="Select the text above and copy it"}});
+$("#clr").addEventListener("click",function(){if(!confirm("Clear this walk and start a new one?"))return;
+ S=fresh();cur=0;save();["site","date","start","end","temp","wind"].forEach(function(k){$("#"+k).value=S[k]});
+ $("#out").hidden=true;$("#cp").hidden=true;secs();rows()});
+var TB=['rec','crs','idn','fli','learn','hist'];
+function tab(w){TB.forEach(function(k){$('#'+k).hidden=k!=w;$('#t-'+k).className=k==w?'on':''});if(w=='learn'&&!order.length)startQuiz()}
+TB.forEach(function(k){$('#t-'+k).onclick=function(){tab(k)}});
+var B={
+brim:{n:'Brimstone',f:'#ece34c',b:'#7a7a2a',c:'y',m:[2,10],hb:'wh',t:'Leaf-shaped wings with a tiny orange spot on each; the male is lemon-yellow, the female pale greenish-white.',fl:'Steady, buoyant flight along hedges and woodland edges, very early in the year; a flash of lemon or pale green-white.'},
+ot:{n:'Orange-tip',f:'#f4f4ee',tp:'#f08a1c',b:'#444',c:'wo',m:[4,6],hb:'wgh',t:'Males have bright orange forewing tips; females lack orange but have dark grey tips. The hindwing underside is marbled green.',fl:'Males patrol hedgerows and verges in a fast, direct flight; the orange tips flash as they pass.'},
+lw:{n:'Large White',f:'#f6f6f0',tp:'#222',b:'#555',c:'w',m:[4,10],hb:'gh',t:'Large, with a big black forewing tip patch that runs down the forewing edge; females also have two black spots.',fl:'Strong, steady, fairly direct flight; looks big and bold next to other whites.'},
+sw:{n:'Small White',f:'#f6f6f0',tp:'#8a8a8a',sp:1,b:'#666',c:'w',m:[3,10],hb:'gh',t:'Smaller, with a greyer, smaller forewing tip patch that does not run down the edge; one or two dark spots on the forewing.',fl:'Quick, fluttering flight, often low over gardens and allotments.'},
+gvw:{n:'Green-veined White',f:'#f4f4ee',h:'#dfe8c4',sp:1,sc:'#8a9a7a',b:'#777',c:'w',m:[4,10],hb:'wgh',t:'Underside of the hindwing shows green-grey smudges along the veins; the upperside has grey vein marks at the forewing tip.',fl:'A lighter, more flitting flight than the Large White, along hedgerows, ditches and woodland rides.'},
+pea:{n:'Peacock',f:'#8a2f1c',h:'#6c2418',e:2,ec:'#3a4fb0',b:'#1a1410',c:'d',m:[3,10],hb:'wgh',t:'Dark red-brown with a large blue-and-black eyespot on each wing; the underside is almost black, like a dead leaf.',fl:'Strong, rapid flight; the red upperside flashes, then the underside looks almost black as the wings close.'},
+st:{n:'Small Tortoiseshell',f:'#e07a1f',sp:3,b:'#2a2018',c:'o',m:[3,10],hb:'gh',t:'Orange with black and yellow patches on the forewing and a band of blue crescents along the wing edges.',fl:'Quick, darting flight alternating flaps and glides; a frequent garden visitor.'},
+ra:{n:'Red Admiral',f:'#2a2224',bd:'#d3331f',sp:2,sc:'#fff',b:'#111',c:'d',m:[4,11],hb:'wgh',t:'Black with a broad red-orange band across each forewing and along the hindwing edge, plus white spots near the forewing tip.',fl:'Powerful, fast flight with long glides; looks dark with flashes of red and white, and males chase intruders.'},
+pl:{n:'Painted Lady',f:'#ee9a58',tp:'#222',sp:2,sc:'#fff',b:'#6a3a1a',c:'o',m:[5,10],hb:'gh',t:'Pale orange-pink with a black forewing tip holding white spots, and black spots on the hindwing; a row of small eyespots on the hindwing underside.',fl:'Very fast, direct flight low over the ground, often travelling in one direction; a long-distance migrant.'},
+swood:{n:'Speckled Wood',f:'#4a3220',sp:4,sc:'#e6dcae',b:'#221810',c:'n',m:[3,10],hb:'wh',t:'Dark brown with cream or pale-yellow spots, a small eyespot at the forewing tip and several along the hindwing edge; found in shade.',fl:'Slow, fluttering flight; males hold sunny patches in woodland and spiral upward with rivals.'},
+md:{n:'Meadow Brown',f:'#6a4a2a',tp:'#d8923a',e:1,ec:'#1a1410',b:'#2a1a10',c:'n',m:[6,9],hb:'g',t:'Brown with an orange patch on the forewing and one white-pupilled black eyespot near the tip; the hindwing underside is plain.',fl:'Lazy, bobbing flight low over grass, even in dull weather.'},
+gk:{n:'Gatekeeper',f:'#d98a2b',e:1,ec:'#1a1410',b:'#5a3a1a',w:3,c:'o',m:[7,8],hb:'gh',t:'Small and orange with a broad brown border and a forewing eyespot holding two white dots; the hindwing underside has a few tiny white-ringed spots.',fl:'Small, jerky flight low along hedgerows and bramble, stopping often to feed.'},
+ri:{n:'Ringlet',f:'#3b2418',b:'#1a1008',c:'n',m:[6,8],hb:'wg',t:'Plain dark chocolate-brown above; the underside has a row of small yellow-ringed black eyespots and a pale fringe.',fl:'Bouncy, weaving flight, often active in dull weather when other butterflies are grounded.'},
+mw:{n:'Marbled White',f:'#f1f1e6',sp:5,b:'#222',w:2,c:'w',m:[6,8],hb:'g',t:'Chequered black and white; the hindwing underside has grey-black markings and a row of small eyespots.',fl:'Slow, flapping flight low over long grass; the black-and-white pattern shows clearly.'},
+cb:{n:'Common Blue',f:'#4a6fe0',b:'#34408a',c:'b',m:[5,9],hb:'g',t:'Male bright violet-blue above with a thin dark border; female brown with orange marks, sometimes dusted blue. The underside is grey-brown with white-ringed black spots and a row of orange spots.',fl:'Low, quick, zig-zag flight over grassland; the male flickers bright blue.'},
+hb:{n:'Holly Blue',f:'#8fb4ec',tp:'#1a1a1a',b:'#5a7ab0',c:'b',m:[4,9],hb:'h',t:'Pale silvery-blue above; the underside is silvery-white with tiny black dots and no orange spots.',fl:'Flies higher than most blues, round hedges, ivy and holly; a flickering pale blue.'},
+sc:{n:'Small Copper',f:'#e8741c',h:'#5b3a22',sp:4,b:'#2a1a10',c:'o',m:[4,10],hb:'g',t:'Small; fiery copper-orange forewings spotted with black, with dark brown hindwings that have an orange edge band.',fl:'Fast, darting flight from a perch; males are territorial and return to the same spot.'},
+ssk:{n:'Small Skipper',f:'#d99a3a',b:'#6a4a20',at:'#d9822b',c:'o',m:[6,8],hb:'g',t:'Small and golden-orange, with orange-brown antenna tips underneath; forewings are held raised while the hindwings stay flatter.',fl:'Fast, buzzing, darting flight low over grass, then dropping into the sward.'},
+esk:{n:'Essex Skipper',f:'#d99a3a',b:'#6a4a20',at:'#111',c:'o',m:[7,8],hb:'g',t:'Almost identical to the Small Skipper, but the underside of the antenna tips is black, as though dipped in ink.',fl:'Fast, buzzing, darting flight low over grass; usually seen among long grass in July and August.'}};
+function rnd(){return Math.random()-.5}
+function art(k){var s=B[k];if(s.img)return `<img class='bf' alt='${s.n}' src='${s.img}'>`;var f=s.f,h=s.h||f,b=s.b||'#2a2018',a=s.at||'#2a2018';
+function W(x){var g=`<g${x} stroke='${b}' stroke-width='${s.w||1.4}' stroke-linejoin='round'><path d='M50 38C40 8 12 6 6 24C4 36 26 44 50 42Z' fill='${f}'/><path d='M50 42C30 45 12 52 18 66C26 77 46 68 50 50Z' fill='${h}'/>`;
+if(s.tp)g+=`<ellipse cx='17' cy='19' rx='8' ry='5' transform='rotate(-35 17 19)' fill='${s.tp}' stroke='none'/>`;
+if(s.bd)g+=`<path d='M32 14C35 24 39 33 45 40' fill='none' stroke='${s.bd}' stroke-width='5' stroke-linecap='round'/>`;
+for(var i=0;i<(s.sp||0);i++)g+=`<circle cx='${24+i*5}' cy='${28+i*2}' r='2' fill='${s.sc||'#1a1410'}' stroke='none'/>`;
+if(s.e)g+=`<circle cx='16' cy='22' r='4.5' fill='${s.ec}' stroke='#1a1410'/><circle cx='16' cy='22' r='1.5' fill='#fff' stroke='none'/>`;
+if(s.e>1)g+=`<circle cx='26' cy='58' r='5' fill='${s.ec}' stroke='#1a1410'/><circle cx='26' cy='58' r='1.6' fill='#fff' stroke='none'/>`;
+return g+'</g>'}
+return `<svg class='bf' viewBox='0 0 100 80' role='img' aria-label='Stylised ${s.n}'>${W('')}${W(` transform='translate(100 0) scale(-1 1)'`)}<ellipse cx='50' cy='42' rx='2.4' ry='14' fill='#2a2018'/><path d='M49 29L43 14M51 29L57 14' stroke='#2a2018' fill='none'/><circle cx='43' cy='14' r='1.8' fill='${a}'/><circle cx='57' cy='14' r='1.8' fill='${a}'/></svg>`}
+function row(k,x){return `<div class='sp'>${art(k)}<div><b>${B[k].n}</b><p class='mut'>${x}</p></div></div>`}
+function pick(k,ks){var o=[k];ks.slice().sort(rnd).concat(Object.keys(B).sort(rnd)).forEach(function(x){if(o.length<4&&o.indexOf(x)<0)o.push(x)});return o.sort(rnd)}
+function gen(ks){return ks.slice().sort(rnd).map(function(k){var s=B[k],ty=(k=='ssk'||k=='esk'||Math.random()<.5)?'i':'n';return ty=='i'?{ty:'i',q:'Which butterfly fits this description? '+s.t,a:k,o:pick(k,ks),w:s.n+': '+s.t}:{ty:'n',img:k,q:'What is this butterfly?',a:k,o:pick(k,ks),w:s.n+': '+s.t}})}
+function fgen(){return Object.keys(B).sort(rnd).slice(0,8).map(function(k){var s=B[k];return{ty:'i',q:'Which butterfly flies like this? '+s.fl,a:k,o:pick(k,[]),w:s.n+': '+s.fl}})}
+function mq(el,items,end){var i=0,sc=0,dn=0;
+function show(){var t=items[i];el.innerHTML=`<p class='mut'>Question ${i+1} of ${items.length} · Score ${sc}</p>${t.img?`<div class='big'>${art(t.img)}</div>`:''}<h2>${t.q}</h2><div class='og'>${t.o.map(function(k){return `<button class='opt' data-k='${k}'>${t.ty=='i'?art(k):''}${B[k].n}</button>`}).join('')}</div><div class='why' hidden></div><button class='go' hidden>Next question</button>`;dn=0}
+el.onclick=function(e){var b=e.target.closest('button');if(!b)return;var t=items[i];
+if(b.classList.contains('go')){i++;if(i>=items.length){el.innerHTML=`<h2>Finished: ${sc} out of ${items.length}</h2><button class='go'>Done</button>`;el.onclick=function(){end(sc)};return}show();return}
+if(dn||!b.dataset.k)return;dn=1;if(b.dataset.k==t.a)sc++;
+[].forEach.call(el.querySelectorAll('.opt'),function(x){if(x.dataset.k==t.a)x.classList.add('right');else if(x==b)x.classList.add('wrong')});
+var w=el.querySelector('.why');w.textContent=t.w;w.hidden=false;var g=el.querySelector('.go');g.textContent=i+1<items.length?'Next question':'See score';g.hidden=false};
+show()}
+var C=[
+{t:'Foundations',i:'Five habits that speed up any identification. Try them on this lookalike pair.',st:['Size and shape first: compare with a butterfly you know, and note whether the wings are leaf-shaped, rounded, ragged or triangular.','Colour pattern next: main colour, borders, spots and eyespots. Wing-tip marks and borders separate many lookalikes.','Check the underside. Many species are easiest to separate with the wings closed.','Add context: the month, the habitat and the way it flies narrow the list before you look at fine detail.','If you’re unsure, photograph both sides and note the date and place.'],k:['gk','md']},
+{t:'Whites and yellows',i:'Five common white and yellow butterflies of gardens and hedgerows.',k:['brim','ot','lw','sw','gvw'],q:1},
+{t:'Browns of grass and woodland',i:'Common brown, orange-brown and chequered species that look alike at a glance.',k:['swood','md','gk','ri','mw'],q:1},
+{t:'Blues, coppers and skippers',i:'Small species where one detail, such as antenna tips, can settle it.',k:['cb','hb','sc','ssk','esk'],q:1},
+{t:'Hedgerow and garden flyers',i:'Strong-flying, colourful species that visit gardens and flowers.',k:['pea','st','ra','pl'],q:1}];
+var P={};try{P=JSON.parse(localStorage.getItem('transect-prog'))||{}}catch(e){}
+function lps(){try{localStorage.setItem('transect-prog',JSON.stringify(P))}catch(e){}}
+function clist(){$('#cq').hidden=true;$('#cl').hidden=false;$('#cl').innerHTML=C.map(function(c,i){return `<button class='opt' data-i='${i}'><b>${c.t}</b><br><span class='mut'>${c.i}${c.q?' Best score: '+(P[i]==null?'not tried':P[i]+' out of '+c.k.length):''}</span><span class='thumbs'>${c.k.map(function(k){return art(k)}).join('')}</span></button>`}).join('')}
+function copen(i){var c=C[i];$('#cq').hidden=true;$('#cl').hidden=false;$('#cl').innerHTML=`<button data-a='back'>Back to courses</button><h2>${c.t}</h2><p>${c.i}</p>${c.st?'<ol>'+c.st.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>':''}${c.k.map(function(k){return row(k,B[k].t)}).join('')}${c.q?`<button class='go' data-a='quiz' data-i='${i}' style='width:100%;margin-top:12px'>Check yourself</button>`:''}`}
+$('#cl').onclick=function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a,i=+b.dataset.i;
+if(a=='back')clist();else if(a=='quiz'){$('#cl').hidden=true;$('#cq').hidden=false;mq($('#cq'),gen(C[i].k),function(sc){P[i]=Math.max(P[i]||0,sc);lps();copen(i)})}else if(b.dataset.i!=null)copen(i)};
+var ID={s:0,c:'',m:0,h:''},CG=[['y','brim','Yellow'],['w','lw','White'],['o','st','Orange'],['b','cb','Blue'],['n','md','Brown'],['d','ra','Dark, with red or blue marks']];
+function opts(a){return a.map(function(m){return `<button class='opt' data-v='${m[0]}'>${m[1]}</button>`}).join('')}
+function idv(){var h='',s=ID.s;
+if(s==0)h=`<h2>What colour is the upperside?</h2><div class='og'>${CG.map(function(g){return `<button class='opt' data-v='${g[0]}'>${art(g[1])}${g[2]}</button>`}).join('')}</div>`;
+else if(s==1)h='<h2>Which month are you in?</h2>'+opts([['3','March–April'],['5','May–June'],['7','July–August'],['9','September–October'],['0','Another month or not sure']]);
+else if(s==2)h='<h2>Where is it?</h2>'+opts([['w','Woodland ride or edge'],['g','Grassland or meadow'],['h','Hedge, garden or park'],['','Not sure']]);
+else{var r=Object.keys(B).filter(function(k){var x=B[k];return x.c.indexOf(ID.c)>-1&&(!ID.m||(x.m[0]<=ID.m+1&&x.m[1]>=ID.m))&&(!ID.h||x.hb.indexOf(ID.h)>-1)});
+h='<h2>'+(r.length?'Possible matches':'No match among the 19 species covered so far')+'</h2>'+r.map(function(k){return row(k,B[k].t)}).join('')+'<p class="mut">Compare the clues in each description. If two fit, check the underside or try the Flight tab.</p><button class="go" data-v="again">Start again</button>'}
+$('#idb').innerHTML=h}
+$('#idb').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;if(v=='again')ID={s:0,c:'',m:0,h:''};else{if(ID.s==0)ID.c=v;else if(ID.s==1)ID.m=+v;else ID.h=v;ID.s++}idv()};
+$('#flq').onclick=function(){this.hidden=true;mq($('#flbox'),fgen(),function(){$('#flbox').innerHTML='';$('#flq').hidden=false})};
+clist();idv();$('#fln').innerHTML=Object.keys(B).map(function(k){return row(k,B[k].fl)}).join('');
+var order=[],qi=0,sc=0,done=false;
+function startQuiz(){order=Q.map(function(_,i){return i}).sort(function(){return Math.random()-.5});qi=0;sc=0;ask()}
+function ask(){
+ if(qi>=order.length){$("#q").textContent="Finished: "+sc+" out of "+order.length;$("#opts").innerHTML="";$("#why").hidden=true;
+  $("#next").textContent="Play again";$("#next").hidden=false;$("#next").dataset.again=1;$("#score").textContent="";return}
+ var k=Q[order[qi]];done=false;$("#next").dataset.again="";$("#next").hidden=true;$("#why").hidden=true;
+ $("#score").textContent="Question "+(qi+1)+" of "+order.length+" · Score "+sc;$("#q").textContent=k.q;
+ $("#opts").innerHTML=k.o.map(function(t,i){return'<button class="opt" data-i="'+i+'">'+t+'</button>'}).join("")}
+$("#opts").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||done)return;done=true;
+ var k=Q[order[qi]],i=+b.dataset.i;if(i==k.a)sc++;
+ [].forEach.call($("#opts").children,function(x,j){if(j==k.a)x.classList.add("right");else if(j==i)x.classList.add("wrong")});
+ $("#why").textContent=k.w;$("#why").hidden=false;$("#next").textContent=qi+1<order.length?"Next question":"See score";$("#next").hidden=false;
+ $("#score").textContent="Question "+(qi+1)+" of "+order.length+" · Score "+sc});
+$("#next").addEventListener("click",function(){if(this.dataset.again){startQuiz();return}qi++;ask()});
+
+var WK='transect-walks',H=[];try{H=JSON.parse(localStorage.getItem(WK))||[]}catch(e){}
+function hs(){try{localStorage.setItem(WK,JSON.stringify(H))}catch(e){alert('Could not save. Storage may be full or blocked. Export your walks now.')}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function tot(w){var n=0,sp=0;for(var k in w.counts){var t=0;for(var j in w.counts[k])t+=+w.counts[k][j]||0;if(t){sp++;n+=t}}return[n,sp]}
+function wcsv(w){var L=['site,'+q(w.site),'date,'+q(w.date),'start,'+q(w.start),'end,'+q(w.end),'temp_c,'+q(w.temp),'wind_beaufort,'+q(w.wind),'','section,sun_percent'];
+w.sections.forEach(function(x,i){L.push((i+1)+','+q(x&&x.sun))});L.push('','species,section,count');
+SP.forEach(function(n){var c=w.counts[n]||{};for(var k in c)if(c[k]>0)L.push(q(n)+','+(+k+1)+','+c[k])});return L.join('\n')}
+function fname(w){return 'walk-'+String(w.site||'site').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-'+String(w.date||'').replace(/[^0-9-]/g,'')+'.csv'}
+function dl(name,text,type){var f=new File([text],name,{type:type});
+function down(){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(e){if(e.name!='AbortError')down()});else down()}
+function hv(){$('#hl').innerHTML=H.length?H.slice().reverse().map(function(w){var t=tot(w);return `<div class='sp' style='display:block'><b>${esc(w.site||'Unnamed site')}</b> \u00b7 ${esc(w.date)}<p class='mut'>${t[0]} butterflies, ${t[1]} species, ${w.sections.length} section${w.sections.length>1?'s':''}</p><div class='pills'><button data-a='x' data-i='${w.id}'>Export CSV</button><button data-a='c' data-i='${w.id}'>Copy</button><button data-a='d' data-i='${w.id}'>Delete</button></div></div>`}).join(''):`<p>No saved walks yet. Finish a walk on the Record tab and tap \u201cSave walk to history\u201d.</p>`}
+$('#hl').onclick=function(e){var b=e.target.closest('button');if(!b)return;var w=H.filter(function(x){return x.id==b.dataset.i})[0];if(!w)return;
+if(b.dataset.a=='x')dl(fname(w),wcsv(w),'text/csv');
+else if(b.dataset.a=='c'){try{navigator.clipboard.writeText(wcsv(w));b.textContent='Copied'}catch(err){b.textContent='Copy failed'}}
+else if(confirm('Delete this walk from history?')){H=H.filter(function(x){return x!==w});hs();hv()}};
+$('#sv').onclick=function(){if(!tot(S)[0]&&!confirm('No butterflies counted. Save this walk anyway?'))return;
+var w=JSON.parse(JSON.stringify(S));w.id=Date.now();H.push(w);hs();
+S=fresh();cur=0;save();['site','date','start','end','temp','wind'].forEach(function(k){$('#'+k).value=S[k]});
+$('#out').hidden=true;$('#cp').hidden=true;secs();rows();hv();tab('hist')};
+$('#bk').onclick=function(){dl('transect-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(H),'application/json')};
+$('#rsb').onclick=function(){$('#rs').click()};
+$('#rs').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var n=0;
+a.forEach(function(w){if(w&&Array.isArray(w.sections)&&w.counts&&typeof w.counts=='object'){w.id=Date.now()+n++;H.push(w)}});hs();hv();alert('Restored '+n+' walks.')}catch(err){alert('That file is not a walk backup.')}};r.readAsText(f);this.value=''};
+hv();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+secs();rows();
+</script>
+</body>
+</html>
